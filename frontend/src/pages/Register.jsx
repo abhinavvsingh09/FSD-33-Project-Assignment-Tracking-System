@@ -9,7 +9,8 @@ import {
     Eye,
     EyeOff,
     ArrowRight,
-    LoaderCircle
+    LoaderCircle,
+    ShieldCheck
 } from "lucide-react";
 import AuthLayout from "../components/AuthLayout";
 import toast from "react-hot-toast";
@@ -18,33 +19,52 @@ export default function Register() {
     const [form, setForm] = useState({
         name: "",
         email: "",
-        password: ""
+        password: "",
+        role: "DEVELOPER",
+        managerInviteCode: ""
     });
 
     const [loading, setLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
+    const [showInviteCode, setShowInviteCode] = useState(false);
 
     const { register } = useAuth();
     const navigate = useNavigate();
 
-    const handleChange = e => {
-        setForm(prev => ({
+    const handleChange = (e) => {
+        const { name, value } = e.target;
+
+        setForm((prev) => ({
             ...prev,
-            [e.target.name]: e.target.value
+            [name]: value
         }));
     };
 
-    const handleSubmit = async e => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
         setLoading(true);
 
         try {
-            await register(form);
-            toast.success("Registration successful");
+            const payload = {
+                name: form.name.trim(),
+                email: form.email.trim(),
+                password: form.password,
+                role: form.role
+            };
+
+            if (form.role === "MANAGER") {
+                payload.managerInviteCode = form.managerInviteCode;
+            }
+
+            await register(payload);
+
+            toast.success("Registration successful! Please sign in.");
             navigate("/login");
+
         } catch (error) {
             toast.error(
-                error.response?.data?.message || "Registration failed"
+                error.response?.data?.message ||
+                "Registration failed. Please try again."
             );
         } finally {
             setLoading(false);
@@ -55,18 +75,53 @@ export default function Register() {
         <AuthLayout>
             <div className="auth-heading">
                 <h1>Create your account</h1>
-                <p>Get started with your ProjectTrack workspace.</p>
+                <p>
+                    Join ProjectTrack and get started with your workspace.
+                </p>
             </div>
 
-            <form className="modern-auth-form" onSubmit={handleSubmit}>
+            <form
+                className="modern-auth-form"
+                onSubmit={handleSubmit}
+            >
+                {/* ACCOUNT ROLE */}
 
-                <label htmlFor="register-name">Full name</label>
+                <label htmlFor="register-role">
+                    Account type
+                </label>
+
+                <div className="modern-input">
+                    <ShieldCheck size={19} />
+
+                    <select
+                        id="register-role"
+                        name="role"
+                        value={form.role}
+                        onChange={handleChange}
+                        required
+                    >
+                        <option value="DEVELOPER">
+                            Developer
+                        </option>
+
+                        <option value="MANAGER">
+                            Manager
+                        </option>
+                    </select>
+                </div>
+
+                {/* FULL NAME */}
+
+                <label htmlFor="register-name">
+                    Full name
+                </label>
 
                 <div className="modern-input">
                     <User size={19} />
 
                     <input
                         id="register-name"
+                        type="text"
                         name="name"
                         placeholder="Enter your full name"
                         value={form.name}
@@ -76,7 +131,11 @@ export default function Register() {
                     />
                 </div>
 
-                <label htmlFor="register-email">Email address</label>
+                {/* EMAIL */}
+
+                <label htmlFor="register-email">
+                    Email address
+                </label>
 
                 <div className="modern-input">
                     <Mail size={19} />
@@ -93,7 +152,11 @@ export default function Register() {
                     />
                 </div>
 
-                <label htmlFor="register-password">Password</label>
+                {/* PASSWORD */}
+
+                <label htmlFor="register-password">
+                    Password
+                </label>
 
                 <div className="modern-input">
                     <Lock size={19} />
@@ -114,27 +177,89 @@ export default function Register() {
                         type="button"
                         className="password-toggle"
                         onClick={() => setShowPassword(!showPassword)}
-                        aria-label={showPassword
-                            ? "Hide password"
-                            : "Show password"}
+                        aria-label={
+                            showPassword
+                                ? "Hide password"
+                                : "Show password"
+                        }
                     >
-                        {showPassword
-                            ? <EyeOff size={18} />
-                            : <Eye size={18} />}
+                        {showPassword ? (
+                            <EyeOff size={18} />
+                        ) : (
+                            <Eye size={18} />
+                        )}
                     </button>
                 </div>
 
                 <p className="password-hint">
-                    Your password must contain at least 8 characters.
+                    Password must contain at least 8 characters.
                 </p>
 
+                {/* MANAGER INVITATION CODE */}
+
+                {form.role === "MANAGER" && (
+                    <>
+                        <label htmlFor="manager-invite">
+                            Manager invitation code
+                        </label>
+
+                        <div className="modern-input">
+                            <ShieldCheck size={19} />
+
+                            <input
+                                id="manager-invite"
+                                type={
+                                    showInviteCode
+                                        ? "text"
+                                        : "password"
+                                }
+                                name="managerInviteCode"
+                                placeholder="Enter invitation code"
+                                value={form.managerInviteCode}
+                                onChange={handleChange}
+                                autoComplete="off"
+                                required
+                            />
+
+                            <button
+                                type="button"
+                                className="password-toggle"
+                                onClick={() =>
+                                    setShowInviteCode(!showInviteCode)
+                                }
+                                aria-label={
+                                    showInviteCode
+                                        ? "Hide invitation code"
+                                        : "Show invitation code"
+                                }
+                            >
+                                {showInviteCode ? (
+                                    <EyeOff size={18} />
+                                ) : (
+                                    <Eye size={18} />
+                                )}
+                            </button>
+                        </div>
+
+                        <p className="password-hint">
+                            Manager accounts require a valid invitation code.
+                        </p>
+                    </>
+                )}
+
+                {/* SUBMIT BUTTON */}
+
                 <button
+                    type="submit"
                     className="auth-submit"
                     disabled={loading}
                 >
                     {loading ? (
                         <>
-                            <LoaderCircle size={18} className="spinner" />
+                            <LoaderCircle
+                                size={18}
+                                className="spinner"
+                            />
                             Creating account...
                         </>
                     ) : (
@@ -150,12 +275,17 @@ export default function Register() {
                 <span>Already have an account?</span>
             </div>
 
-            <Link to="/login" className="auth-secondary-link">
+            <Link
+                to="/login"
+                className="auth-secondary-link"
+            >
                 Sign in to your workspace
             </Link>
 
             <p className="auth-security-note">
-                New accounts are currently registered as developers.
+                {form.role === "MANAGER"
+                    ? "Manager registration is protected by an invitation code."
+                    : "Register as a developer to view your assigned projects."}
             </p>
         </AuthLayout>
     );
